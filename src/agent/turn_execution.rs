@@ -394,6 +394,31 @@ impl Agent {
         {
             return Err(anyhow::anyhow!("Tool '{}' is not allowed", name));
         }
+        
+        // Check mode-based permissions
+        let classification = self.mode_classifier.classify(name);
+        match classification {
+            crate::agent_mode::ToolClassification::Blocked => {
+                return Err(anyhow::anyhow!(
+                    "Tool '{}' is blocked by agent mode configuration",
+                    name
+                ));
+            }
+            crate::agent_mode::ToolClassification::RequiresPermission => {
+                // Tool needs permission - this is the default case that will trigger
+                // the permission prompt flow in the TUI
+                // For now, we log and allow (permission prompting is implemented separately)
+                logging::debug(&format!(
+                    "Tool '{}' requires permission in {} mode",
+                    name,
+                    self.mode_classifier.mode()
+                ));
+            }
+            crate::agent_mode::ToolClassification::AutoAllowed => {
+                // Tool is allowed automatically by current mode
+            }
+        }
+        
         Ok(())
     }
 

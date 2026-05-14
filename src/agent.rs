@@ -184,6 +184,8 @@ pub struct Agent {
     stdin_request_tx: Option<tokio::sync::mpsc::UnboundedSender<crate::tool::StdinInputRequest>>,
     /// Canonical reducer-backed view of runtime provider/model selection.
     provider_runtime_state: ProviderRuntimeState,
+    /// Mode classifier for determining tool permissions based on current mode.
+    mode_classifier: crate::agent_mode::ModeClassifier,
 }
 
 impl Agent {
@@ -205,6 +207,9 @@ impl Agent {
     ) -> Self {
         let skills = SkillRegistry::shared_snapshot();
         let initial_provider_model = provider.model();
+        // Initialize mode classifier from session mode, falling back to config default
+        let mode = session.agent_mode;
+        let mode_classifier = crate::agent_mode::ModeClassifier::with_mode(mode);
         Self {
             provider,
             registry,
@@ -232,6 +237,7 @@ impl Agent {
             rewind_undo_snapshot: None,
             stdin_request_tx: None,
             provider_runtime_state: ProviderRuntimeState::observed(initial_provider_model),
+            mode_classifier,
         }
     }
 

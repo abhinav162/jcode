@@ -773,3 +773,211 @@ impl Default for GatewayConfig {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Agent Mode Configuration
+// ---------------------------------------------------------------------------
+
+/// Agent execution mode controlling tool permission behavior.
+///
+/// The mode determines a baseline for which tools are auto-allowed
+/// versus which require permission from the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentMode {
+    /// Maximum control - every action requires approval.
+    Strict,
+
+    /// Balanced - writes need approval, reads auto-allowed (default).
+    #[default]
+    Interactive,
+
+    /// Quick iteration - only commits/pushes need approval.
+    Fast,
+
+    /// Maximum speed - only destructive actions need approval.
+    Auto,
+}
+
+impl AgentMode {
+    /// Get the next mode in the cycle order.
+    pub fn cycle_next(self) -> Self {
+        match self {
+            Self::Strict => Self::Interactive,
+            Self::Interactive => Self::Fast,
+            Self::Fast => Self::Auto,
+            Self::Auto => Self::Strict,
+        }
+    }
+
+    /// Get the previous mode in the cycle order.
+    pub fn cycle_prev(self) -> Self {
+        match self {
+            Self::Strict => Self::Auto,
+            Self::Interactive => Self::Strict,
+            Self::Fast => Self::Interactive,
+            Self::Auto => Self::Fast,
+        }
+    }
+
+    /// Human-readable display name with emoji indicator.
+    pub fn display_name(&self) -> &'static str {
+        match self {
+            Self::Strict => "🔒 Strict",
+            Self::Interactive => "🤝 Interactive",
+            Self::Fast => "⚡ Fast",
+            Self::Auto => "🚀 Auto",
+        }
+    }
+
+    /// Short name without emoji.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Strict => "strict",
+            Self::Interactive => "interactive",
+            Self::Fast => "fast",
+            Self::Auto => "auto",
+        }
+    }
+
+    /// Description of what this mode allows/restricts.
+    pub fn description(&self) -> &'static str {
+        match self {
+            Self::Strict => "Every action requires approval",
+            Self::Interactive => "Writes need approval, reads allowed",
+            Self::Fast => "Only commits/pushes need approval",
+            Self::Auto => "Only destructive actions need approval",
+        }
+    }
+
+    /// Parse from string.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "strict" => Some(Self::Strict),
+            "interactive" => Some(Self::Interactive),
+            "fast" => Some(Self::Fast),
+            "auto" => Some(Self::Auto),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for AgentMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name())
+    }
+}
+
+/// Per-tool override for mode behavior.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ToolOverride {
+    /// Always allow this tool without asking.
+    Auto,
+    /// Always require permission for this tool.
+    Ask,
+    /// Block this tool from executing.
+    Block,
+}
+
+impl Default for ToolOverride {
+    fn default() -> Self {
+        Self::Ask
+    }
+}
+
+impl ToolOverride {
+    /// Get the name for config/logging.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Ask => "ask",
+            Self::Block => "block",
+        }
+    }
+
+    /// Parse from string.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "auto" => Some(Self::Auto),
+            "ask" => Some(Self::Ask),
+            "block" => Some(Self::Block),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for ToolOverride {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name())
+    }
+}
+
+/// Configuration for batch approval behavior.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BatchApprovalConfig {
+    /// Maximum number of actions to batch-approve at once.
+    pub max_batch_size: usize,
+    /// Default batch size when using batch approve.
+    pub default_batch_size: usize,
+}
+
+impl Default for BatchApprovalConfig {
+    fn default() -> Self {
+        Self {
+            max_batch_size: 20,
+            default_batch_size: 5,
+        }
+    }
+}
+
+/// Agent mode configuration for controlling tool permissions.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AgentModeConfig {
+    /// Current active mode.
+    pub mode: AgentMode,
+    /// Per-tool overrides (tool_name -> override).
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub tool_overrides: std::collections::HashMap<String, ToolOverride>,
+    /// Batch approval settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_approval: Option<BatchApprovalConfig>,
+}
+
+impl Default for AgentModeConfig {
+    fn default() -> Self {
+        Self {
+            mode: AgentMode::default(),
+            tool_overrides: std::collections::HashMap::new(),
+            batch_approval: None,
+        }
+    }
+}
+
+impl AgentModeConfig {
+    /// Create config with a specific mode.
+    pub fn with_mode(mode: AgentMode) -> Self {
+        Self {
+            mode,
+            ..Default::default()
+        }
+    }
+
+    /// Get the override for a specific tool.
+    pub fn get_override(&self, tool: &str) -> Option<&ToolOverride> {
+        self.tool_overrides.get(tool)
+    }
+
+    /// Check if a tool has an override.
+    pub fn has_override(&self, tool: &str) -> bool {
+        self.tool_overrides.contains_key(tool)
+    }
+
+    /// Add a tool override.
+    pub fn with_override(mut self, tool: impl Into<String>, override_val: ToolOverride) -> Self {
+        self.tool_overrides.insert(tool.into(), override_val);
+        self
+    }
+}

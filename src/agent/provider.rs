@@ -177,4 +177,56 @@ impl Agent {
     pub fn messages(&self) -> &[StoredMessage] {
         &self.session.messages
     }
+
+    // -----------------------------------------------------------------------
+    // Agent Mode methods
+    // -----------------------------------------------------------------------
+
+    /// Get the current agent mode.
+    pub fn agent_mode(&self) -> crate::config::AgentMode {
+        self.mode_classifier.mode()
+    }
+
+    /// Set the agent mode and persist to session.
+    pub fn set_agent_mode(&mut self, mode: crate::config::AgentMode) -> Result<()> {
+        self.mode_classifier.set_mode(mode);
+        self.session.agent_mode = mode;
+        self.log_env_snapshot("set_agent_mode");
+        self.session.save()?;
+        Ok(())
+    }
+
+    /// Cycle to the next agent mode.
+    pub fn cycle_agent_mode(&mut self) -> Result<crate::config::AgentMode> {
+        let next_mode = self.mode_classifier.mode().cycle_next();
+        self.set_agent_mode(next_mode)?;
+        Ok(next_mode)
+    }
+
+    /// Cycle to the previous agent mode.
+    pub fn cycle_agent_mode_prev(&mut self) -> Result<crate::config::AgentMode> {
+        let prev_mode = self.mode_classifier.mode().cycle_prev();
+        self.set_agent_mode(prev_mode)?;
+        Ok(prev_mode)
+    }
+
+    /// Check if a tool is auto-allowed by the current mode.
+    pub fn is_tool_auto_allowed(&self, tool_name: &str) -> bool {
+        self.mode_classifier.is_auto_allowed(tool_name)
+    }
+
+    /// Check if a tool requires permission in the current mode.
+    pub fn tool_needs_permission(&self, tool_name: &str) -> bool {
+        self.mode_classifier.needs_permission(tool_name)
+    }
+
+    /// Get the current mode classifier (for advanced use).
+    pub fn mode_classifier(&self) -> &crate::agent_mode::ModeClassifier {
+        &self.mode_classifier
+    }
+
+    /// Get a mutable reference to the mode classifier (for advanced use).
+    pub fn mode_classifier_mut(&mut self) -> &mut crate::agent_mode::ModeClassifier {
+        &mut self.mode_classifier
+    }
 }

@@ -102,6 +102,9 @@ pub struct Session {
     /// Whether this session is a canary session (testing new builds)
     #[serde(default)]
     pub is_canary: bool,
+    /// Agent execution mode for this session (strict/interactive/fast/auto)
+    #[serde(default)]
+    pub agent_mode: crate::config::AgentMode,
     /// Build hash this session is testing (if canary)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub testing_build: Option<String>,
@@ -681,6 +684,7 @@ impl Session {
             autoreview_enabled: None,
             autojudge_enabled: None,
             is_canary: false,
+            agent_mode: crate::config::AgentMode::default(),
             testing_build: None,
             working_dir: current_working_dir_string(),
             short_name,
@@ -727,6 +731,7 @@ impl Session {
             autoreview_enabled: None,
             autojudge_enabled: None,
             is_canary: false,
+            agent_mode: crate::config::AgentMode::default(),
             testing_build: None,
             working_dir: current_working_dir_string(),
             short_name: Some(short_name),
