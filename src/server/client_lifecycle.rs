@@ -29,7 +29,7 @@ use super::comm_sync::{
 };
 use super::provider_control::{
     handle_cycle_model, handle_notify_auth_changed, handle_refresh_models,
-    handle_set_compaction_mode, handle_set_model, handle_set_premium_mode,
+    handle_set_agent_mode, handle_set_compaction_mode, handle_set_model, handle_set_premium_mode,
     handle_set_reasoning_effort, handle_set_service_tier, handle_set_transport,
     handle_switch_anthropic_account, handle_switch_openai_account,
     try_available_models_updated_event,
@@ -1820,6 +1820,10 @@ pub(super) async fn handle_client(
 
             Request::SetCompactionMode { id, mode } => {
                 handle_set_compaction_mode(id, mode, &agent, &client_event_tx).await;
+            }
+
+            Request::SetAgentMode { id, mode } => {
+                handle_set_agent_mode(id, mode, &agent, &client_event_tx).await;
             }
 
             Request::RenameSession { id, title } => {

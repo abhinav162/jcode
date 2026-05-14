@@ -365,6 +365,13 @@ pub enum Request {
         mode: jcode_config_types::CompactionMode,
     },
 
+    /// Set the agent mode for this session (strict/interactive/fast/auto)
+    #[serde(rename = "set_agent_mode")]
+    SetAgentMode {
+        id: u64,
+        mode: jcode_config_types::AgentMode,
+    },
+
     /// Set or clear the active session's custom display title.
     #[serde(rename = "rename_session")]
     RenameSession {
@@ -1155,6 +1162,15 @@ pub enum ServerEvent {
     CompactionModeChanged {
         id: u64,
         mode: jcode_config_types::CompactionMode,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        error: Option<String>,
+    },
+
+    /// Agent mode changed (response to set_agent_mode)
+    #[serde(rename = "agent_mode_changed")]
+    AgentModeChanged {
+        id: u64,
+        mode: jcode_config_types::AgentMode,
         #[serde(skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
@@ -2011,6 +2027,7 @@ impl Request {
             Request::SetPremiumMode { id, .. } => *id,
             Request::SetFeature { id, .. } => *id,
             Request::SetCompactionMode { id, .. } => *id,
+            Request::SetAgentMode { id, .. } => *id,
             Request::RenameSession { id, .. } => *id,
             Request::Split { id } => *id,
             Request::Transfer { id } => *id,

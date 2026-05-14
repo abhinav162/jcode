@@ -576,6 +576,14 @@ async fn handle_remote_key_internal(
                 app.set_status_notice(mode_str);
                 return Ok(());
             }
+            KeyCode::Char('m') => {
+                // Cycle agent mode: strict -> interactive -> fast -> auto -> strict
+                let next_mode = app.session.agent_mode.cycle_next();
+                remote.set_agent_mode(next_mode).await?;
+                app.session.agent_mode = next_mode;
+                app.set_status_notice(format!("Mode: {}", next_mode.display_name()));
+                return Ok(());
+            }
             KeyCode::Up => {
                 let had_pending = app.retrieve_pending_message_for_edit();
                 if had_pending {

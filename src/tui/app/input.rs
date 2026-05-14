@@ -859,6 +859,13 @@ pub(super) fn handle_control_key(app: &mut App, code: KeyCode) -> bool {
             app.set_status_notice(mode_str);
             true
         }
+        KeyCode::Char('m') => {
+            let next_mode = app.session.agent_mode.cycle_next();
+            app.session.agent_mode = next_mode;
+            let _ = app.session.save();
+            app.set_status_notice(format!("Mode: {}", next_mode.display_name()));
+            true
+        }
         KeyCode::Left => {
             if app.cursor_pos > 0 {
                 app.cursor_pos = app.find_word_boundary_back();

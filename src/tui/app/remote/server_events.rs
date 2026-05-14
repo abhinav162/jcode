@@ -1108,6 +1108,18 @@ pub(in crate::tui::app) fn handle_server_event(
             }
             false
         }
+        ServerEvent::AgentModeChanged { mode, error, .. } => {
+            if let Some(err) = error {
+                app.push_display_message(DisplayMessage::error(format!(
+                    "Failed to set agent mode: {}",
+                    err
+                )));
+            } else {
+                app.session.agent_mode = mode;
+                app.set_status_notice(format!("Mode: {}", mode.display_name()));
+            }
+            false
+        }
         ServerEvent::SoftInterruptInjected {
             content,
             display_role,

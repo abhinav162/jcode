@@ -612,6 +612,16 @@ impl RemoteConnection {
         self.send_request(request).await
     }
 
+    /// Set agent mode on the server for this session.
+    pub async fn set_agent_mode(&mut self, mode: crate::config::AgentMode) -> Result<()> {
+        let request = Request::SetAgentMode {
+            id: self.next_request_id,
+            mode,
+        };
+        self.next_request_id += 1;
+        self.send_request(request).await
+    }
+
     /// Set or clear the custom session display title on the server.
     pub async fn rename_session(&mut self, title: Option<String>) -> Result<()> {
         let request = Request::RenameSession {

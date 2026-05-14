@@ -533,6 +533,43 @@ pub(super) async fn handle_set_compaction_mode(
     }
 }
 
+pub(super) async fn handle_set_agent_mode(
+    id: u64,
+    mode: crate::config::AgentMode,
+    agent: &Arc<Mutex<Agent>>,
+    client_event_tx: &mpsc::UnboundedSender<ServerEvent>,
+) {
+    let result = {
+        let mut agent_guard = agent.lock().await;
+        agent_guard.set_agent_mode(mode).map(|_| ())
+    };
+
+    match result {
+        Ok(()) => {
+            let updated_mode = {
+                let agent_guard = agent.lock().await;
+                agent_guard.agent_mode()
+            };
+            let _ = client_event_tx.send(ServerEvent::AgentModeChanged {
+                id,
+                mode: updated_mode,
+                error: None,
+            });
+        }
+        Err(e) => {
+            let fallback_mode = {
+                let agent_guard = agent.lock().await;
+                agent_guard.agent_mode()
+            };
+            let _ = client_event_tx.send(ServerEvent::AgentModeChanged {
+                id,
+                mode: fallback_mode,
+                error: Some(e.to_string()),
+            });
+        }
+    }
+}
+
 pub(super) async fn handle_notify_auth_changed(
     id: u64,
     provider_hint: Option<String>,
